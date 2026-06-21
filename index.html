@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#16302b">
+<title>Matthew's Revision Trainer</title>
+<style>
+  :root{
+    --ink:#1a2620; --paper:#f7f4ec; --card:#ffffff; --line:#e2ddd0;
+    --moss:#2f6b4f; --moss-d:#1f4a37; --moss-l:#e4f0e9;
+    --rust:#b5542a; --rust-l:#f6e7df;
+    --amber:#c4892b; --amber-l:#f7ecd6;
+    --muted:#6b7269; --gold:#caa85a;
+    --good:#2f6b4f; --good-l:#e4f0e9; --bad:#b5542a; --bad-l:#f6e7df;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    --serif:Georgia,'Iowan Old Style',Palatino,serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font-family:var(--sans);background:var(--paper);color:var(--ink);
+    line-height:1.5;-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  .wrap{max-width:620px;margin:0 auto;padding:0 16px 64px}
+  .screen{display:none;animation:fade .25s ease}
+  .screen.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* Header / masthead */
+  header{padding:26px 0 18px;text-align:center}
+  .kicker{font-family:var(--serif);font-style:italic;color:var(--moss);font-size:14px;letter-spacing:.02em}
+  h1{font-family:var(--serif);font-size:30px;font-weight:600;margin:4px 0 2px;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:13.5px;margin:0}
+  .rule{height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:16px 0 4px;border:0}
+
+  /* Overall progress bar */
+  .ovr{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:18px 0 6px}
+  .ovr-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .ovr-top b{font-family:var(--serif);font-size:15px}
+  .ovr-top span{font-size:12.5px;color:var(--muted)}
+  .track{height:9px;background:#ece7da;border-radius:9px;overflow:hidden}
+  .fill{height:100%;background:linear-gradient(90deg,var(--moss),var(--gold));border-radius:9px;width:0;transition:width .5s ease}
+
+  /* Subject section label */
+  .seclbl{display:flex;align-items:center;gap:10px;margin:26px 4px 12px;font-family:var(--serif);font-size:15px;color:var(--moss-d)}
+  .seclbl .dot{width:7px;height:7px;border-radius:50%;background:var(--gold)}
+  .seclbl .ln{flex:1;height:1px;background:var(--line)}
+
+  /* Topic cards */
+  .topic{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);
+    border-radius:14px;padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:transform .08s,border-color .15s}
+  .topic:active{transform:scale(.985)}
+  .topic:hover{border-color:var(--gold)}
+  .ring{position:relative;width:42px;height:42px;flex:none}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--moss-d)}
+  .t-body{flex:1;min-width:0}
+  .t-name{font-weight:600;font-size:15px;margin:0 0 2px}
+  .t-meta{font-size:12px;color:var(--muted);margin:0}
+  .chev{color:var(--gold);font-size:20px;flex:none}
+  .badge{display:inline-block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;
+    padding:2px 7px;border-radius:6px;margin-left:7px;vertical-align:1px}
+  .badge.done{background:var(--good-l);color:var(--moss-d)}
+  .badge.started{background:var(--amber-l);color:#8a5e15}
+
+  /* Quiz screen */
+  .qhead{display:flex;align-items:center;gap:12px;padding:18px 0 12px}
+  .back{background:var(--card);border:1px solid var(--line);border-radius:10px;width:40px;height:40px;
+    font-size:20px;color:var(--ink);cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
+  .back:active{transform:scale(.94)}
+  .qhead-info{flex:1;min-width:0}
+  .qhead-info .nm{font-family:var(--serif);font-weight:600;font-size:16px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qhead-info .pos{font-size:12px;color:var(--muted);margin:0}
+  .qtrack{height:6px;background:#ece7da;border-radius:6px;overflow:hidden;margin-bottom:20px}
+  .qtrack .f{height:100%;background:var(--moss);width:0;transition:width .35s ease;border-radius:6px}
+
+  .qcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 20px 20px;
+    box-shadow:0 1px 0 rgba(0,0,0,.02)}
+  .qnum{font-family:var(--serif);font-style:italic;color:var(--gold);font-size:13px;margin:0 0 8px}
+  .qtext{font-size:18px;font-weight:600;line-height:1.4;margin:0 0 18px}
+  .opts{display:flex;flex-direction:column;gap:10px}
+  .opt{display:flex;align-items:flex-start;gap:11px;text-align:left;background:#fcfbf7;border:1.5px solid var(--line);
+    border-radius:12px;padding:13px 14px;font-size:15.5px;cursor:pointer;font-family:var(--sans);color:var(--ink);
+    transition:border-color .12s,background .12s;width:100%;line-height:1.35}
+  .opt:active{transform:scale(.99)}
+  .opt .lt{font-weight:700;color:var(--moss);flex:none;font-size:14px;width:18px;padding-top:1px}
+  .opt.correct{border-color:var(--good);background:var(--good-l)}
+  .opt.correct .lt{color:var(--moss-d)}
+  .opt.wrong{border-color:var(--bad);background:var(--bad-l)}
+  .opt.wrong .lt{color:var(--bad)}
+  .opt.muted{opacity:.55}
+  .opt:disabled{cursor:default}
+  .opt .tick{margin-left:auto;font-size:18px;flex:none;padding-top:1px}
+
+  .explain{margin-top:16px;border-radius:12px;padding:14px 15px;font-size:14.5px;line-height:1.5;display:none}
+  .explain.show{display:block;animation:fade .2s}
+  .explain.ok{background:var(--good-l);border:1px solid #c4ddd0}
+  .explain.no{background:var(--bad-l);border:1px solid #e7c6b6}
+  .explain .lbl{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:4px}
+  .explain.ok .lbl{color:var(--moss-d)}
+  .explain.no .lbl{color:var(--bad)}
+
+  .next{margin-top:18px;width:100%;background:var(--moss);color:#fff;border:0;border-radius:12px;
+    padding:15px;font-size:16px;font-weight:600;font-family:var(--sans);cursor:pointer;display:none}
+  .next.show{display:block}
+  .next:active{transform:scale(.99);background:var(--moss-d)}
+
+  .flag{display:none;margin:12px auto 0;background:none;border:0;color:var(--muted);
+    font-size:12.5px;font-family:var(--sans);cursor:pointer;text-decoration:underline;padding:6px}
+  .flag.show{display:block}
+  .flag.flagged{color:var(--rust);text-decoration:none;font-weight:600;cursor:default}
+  .qExSrc{display:block;margin-top:6px;font-size:12px;color:var(--muted);font-style:italic}
+
+  .review-link{display:block;margin:12px auto 0;text-align:center;color:var(--rust);
+    font-size:13px;font-family:var(--sans);text-decoration:underline;cursor:pointer;background:none;border:0;width:100%}
+  .flagcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+  .flagcard p{margin:0 0 6px;font-size:14px}
+  .flagcard .qf{font-weight:600}
+  .flagcard .meta{font-size:12px;color:var(--muted)}
+  .flagcard .clr{color:var(--rust);font-size:12px;text-decoration:underline;cursor:pointer;background:none;border:0;font-family:var(--sans);padding:0;margin-top:4px}
+
+  /* Results */
+  .result{text-align:center;padding:30px 0}
+  .score-ring{position:relative;width:150px;height:150px;margin:8px auto 18px}
+  .score-ring .big{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .score-ring .big b{font-family:var(--serif);font-size:40px;line-height:1}
+  .score-ring .big span{font-size:12px;color:var(--muted);margin-top:2px}
+  .verdict{font-family:var(--serif);font-size:21px;font-weight:600;margin:0 0 6px}
+  .vsub{color:var(--muted);font-size:14px;margin:0 0 26px;padding:0 20px}
+  .rbtns{display:flex;flex-direction:column;gap:10px;max-width:300px;margin:0 auto}
+  .rbtn{padding:14px;border-radius:12px;font-size:15px;font-weight:600;font-family:var(--sans);cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+  .rbtn.prime{background:var(--moss);color:#fff;border-color:var(--moss)}
+  .rbtn:active{transform:scale(.99)}
+
+  .foot{text-align:center;color:var(--muted);font-size:11.5px;margin-top:30px;line-height:1.6}
+  .reset{color:var(--rust);text-decoration:underline;cursor:pointer;background:none;border:0;font-size:11.5px;font-family:var(--sans)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HOME -->
+  <section id="home" class="screen on">
+    <header>
+      <div class="kicker">Summer Revision Trainer</div>
+      <h1>Matthew's Quiz Deck</h1>
+      <p class="sub">OCR A &middot; Maths &amp; Physics &middot; 200 questions</p>
+      <hr class="rule">
+    </header>
+
+    <div class="ovr">
+      <div class="ovr-top"><b>Overall progress</b><span id="ovrTxt">0 / 200 answered</span></div>
+      <div class="track"><div class="fill" id="ovrFill"></div></div>
+    </div>
+
+    <div id="topicList"></div>
+
+    <button class="review-link" id="reviewLink" style="display:none"></button>
+
+    <p class="foot">
+      Your progress saves automatically on this device.<br>
+      Pick a topic, answer at your own pace, read the explanations.<br><br>
+      <button class="reset" id="resetBtn">Reset all progress</button>
+    </p>
+  </section>
+
+  <!-- FLAGGED REVIEW -->
+  <section id="review" class="screen">
+    <div class="qhead">
+      <button class="back" id="reviewBack" aria-label="Back to topics">&#8592;</button>
+      <div class="qhead-info">
+        <p class="nm">Flagged for review</p>
+        <p class="pos" id="reviewCount"></p>
+      </div>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 14px">
+      Questions someone marked as possibly wrong. Check each against a textbook or mark scheme,
+      then correct it in <b>questions.js</b>. Clear a flag once it's resolved.
+    </p>
+    <div id="flagList"></div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="screen">
+    <div class="qhead">
+      <button class="back" id="backBtn" aria-label="Back to topics">&#8592;</button>
+      <div class="qhead-info">
+        <p class="nm" id="qTopic">Topic</p>
+        <p class="pos" id="qPos">Question 1 of 20</p>
+      </div>
+    </div>
+    <div class="qtrack"><div class="f" id="qFill"></div></div>
+
+    <div class="qcard">
+      <p class="qnum" id="qNum">Question 1</p>
+      <p class="qtext" id="qText"></p>
+      <div class="opts" id="qOpts"></div>
+      <div class="explain" id="qExplain"><span class="lbl" id="qExLbl"></span><span id="qExText"></span><span id="qExSrc"></span></div>
+      <button class="flag" id="flagBtn" type="button">&#9873; This answer looks wrong &mdash; flag for review</button>
+    </div>
+    <button class="next" id="nextBtn">Next question &#8594;</button>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results" class="screen">
+    <div class="result">
+      <div class="score-ring" id="scoreRing"></div>
+      <p class="verdict" id="verdict"></p>
+      <p class="vsub" id="vsub"></p>
+      <div class="rbtns">
+        <button class="rbtn prime" id="retryWrong">Practise the ones I missed</button>
+        <button class="rbtn" id="retryAll">Redo the whole topic</button>
+        <button class="rbtn" id="toHome">Back to topics</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script src="questions.js"></script>
+<script>
+
+// ---------------- SAFETY LAYER 1: structural self-test ----------------
+// Runs on load. If any question is malformed, the app refuses to start and
+// shows exactly what is wrong, so a broken question can never be quizzed.
+function validateBank(B){
+  const errors=[];
+  if(typeof B==='undefined'){ return ['questions.js did not load. Check the file is in the same folder and named exactly questions.js']; }
+  for(const subj of Object.keys(B)){
+    for(const topic of Object.keys(B[subj])){
+      const arr=B[subj][topic];
+      if(!Array.isArray(arr)){ errors.push(subj+' / '+topic+': not a list'); continue; }
+      const seen={};
+      arr.forEach((q,i)=>{
+        const where=subj+' / '+topic+' / Q'+(i+1);
+        if(!q || typeof q.q!=='string' || !q.q.trim()) errors.push(where+': missing question text');
+        if(!Array.isArray(q.opts) || q.opts.length!==4) errors.push(where+': must have exactly 4 options');
+        else if(q.opts.some(o=>typeof o!=='string' || !o.trim())) errors.push(where+': an option is blank');
+        if(typeof q.a!=='number' || q.a<0 || q.a>3 || !Number.isInteger(q.a)) errors.push(where+': answer index a must be 0, 1, 2 or 3 (got '+q.a+')');
+        if(typeof q.e!=='string' || !q.e.trim()) errors.push(where+': missing explanation');
+        // duplicate detection within a topic
+        if(q && q.q){ const key=q.q.trim().toLowerCase(); if(seen[key]) errors.push(where+': duplicate of Q'+seen[key]); else seen[key]=i+1; }
+      });
+    }
+  }
+  return errors;
+}
+
+// ---------------- SAFETY LAYER 2: flagged-question store ----------------
+const FLAG_KEY='matthew_revision_flags_v1';
+function loadFlags(){ try{return JSON.parse(localStorage.getItem(FLAG_KEY))||[];}catch(e){return [];} }
+function saveFlags(f){ try{localStorage.setItem(FLAG_KEY,JSON.stringify(f));}catch(e){} }
+function addFlag(subj,topic,qtext,chosen,correct){
+  const f=loadFlags();
+  f.push({subj,topic,q:qtext,chosen,correct,when:new Date().toISOString().slice(0,16).replace('T',' ')});
+  saveFlags(f);
+}
+
+const KEY = 'matthew_revision_v1';
+const LETTERS = ['A','B','C','D'];
+
+// ---- state ----
+let store = load();
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ return {}; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} }
+
+// flat list of topics with subject
+const TOPICS = [];
+for(const subj of ['maths','physics'])
+  for(const name in BANK[subj]) TOPICS.push({subj, name, qs: BANK[subj][name]});
+
+function topicKey(t){ return t.subj+'::'+t.name; }
+function topicStat(t){
+  const s = store[topicKey(t)] || {};
+  const ans = s.answered ? Object.keys(s.answered).length : 0;
+  const cor = s.answered ? Object.values(s.answered).filter(Boolean).length : 0;
+  return {ans, cor, total: t.qs.length};
+}
+
+// ---- ring drawing ----
+function ring(pct, size, stroke, col){
+  const r = (size - stroke)/2, c = 2*Math.PI*r, off = c*(1-pct/100);
+  return '<svg width="'+size+'" height="'+size+'">'
+    +'<circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="#ece7da" stroke-width="'+stroke+'"/>'
+    +'<circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="'+stroke
+    +'" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+off+'"/></svg>';
+}
+
+// ---- home render ----
+function renderHome(){
+  let totAns=0, totQ=0;
+  TOPICS.forEach(t=>{ const st=topicStat(t); totAns+=st.ans; totQ+=st.total; });
+  document.getElementById('ovrTxt').textContent = totAns+' / '+totQ+' answered';
+  document.getElementById('ovrFill').style.width = (totQ?totAns/totQ*100:0)+'%';
+
+  const list = document.getElementById('topicList');
+  list.innerHTML='';
+  let lastSubj=null;
+  TOPICS.forEach((t,i)=>{
+    if(t.subj!==lastSubj){
+      lastSubj=t.subj;
+      const lbl=document.createElement('div'); lbl.className='seclbl';
+      lbl.innerHTML='<span class="dot"></span>'+(t.subj==='maths'?'Mathematics':'Physics')+'<span class="ln"></span>';
+      list.appendChild(lbl);
+    }
+    const st=topicStat(t);
+    const pct = st.total? Math.round(st.ans/st.total*100):0;
+    const accCol = st.ans? (st.cor/st.ans>=0.7?'var(--moss)':'var(--amber)') : 'var(--gold)';
+    let badge='';
+    if(st.ans===st.total && st.total>0) badge='<span class="badge done">Done</span>';
+    else if(st.ans>0) badge='<span class="badge started">In progress</span>';
+    const card=document.createElement('div'); card.className='topic';
+    card.innerHTML=
+      '<div class="ring">'+ring(pct,42,5,accCol)+'<div class="pct">'+pct+'%</div></div>'
+      +'<div class="t-body"><p class="t-name">'+t.name+badge+'</p>'
+      +'<p class="t-meta">'+(st.ans?st.cor+' correct of '+st.ans+' &middot; ':'')+st.total+' questions</p></div>'
+      +'<div class="chev">&#8250;</div>';
+    card.onclick=()=>startTopic(i);
+    list.appendChild(card);
+  });
+
+  // Safety Layer 2: surface flagged questions for review
+  const flags=loadFlags();
+  const rl=document.getElementById('reviewLink');
+  if(flags.length){ rl.style.display='block'; rl.textContent='\u2691 Review '+flags.length+' flagged question'+(flags.length>1?'s':''); }
+  else rl.style.display='none';
+}
+
+// ---- quiz flow ----
+let cur = null; // {topicIdx, order:[], pos, sessionAns:{}}
+
+function startTopic(idx, onlyWrong){
+  const t=TOPICS[idx];
+  let order = t.qs.map((_,i)=>i);
+  if(onlyWrong){
+    const s=store[topicKey(t)]||{answered:{}};
+    order = order.filter(i=> s.answered && s.answered[i]===false);
+    if(order.length===0) order=t.qs.map((_,i)=>i);
+  }
+  // shuffle
+  for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+  cur={topicIdx:idx, order, pos:0, sessionAns:{}};
+  show('quiz'); renderQ();
+}
+
+function renderQ(){
+  const t=TOPICS[cur.topicIdx];
+  const qi=cur.order[cur.pos];
+  const q=t.qs[qi];
+  document.getElementById('qTopic').textContent=t.name;
+  document.getElementById('qPos').textContent='Question '+(cur.pos+1)+' of '+cur.order.length;
+  document.getElementById('qFill').style.width=(cur.pos/cur.order.length*100)+'%';
+  document.getElementById('qNum').textContent='Question '+(cur.pos+1);
+  document.getElementById('qText').textContent=q.q;
+
+  const ow=document.getElementById('qOpts'); ow.innerHTML='';
+  q.opts.forEach((opt,oi)=>{
+    const b=document.createElement('button'); b.className='opt';
+    b.innerHTML='<span class="lt">'+LETTERS[oi]+'</span><span>'+opt+'</span><span class="tick"></span>';
+    b.onclick=()=>choose(oi);
+    ow.appendChild(b);
+  });
+  const ex=document.getElementById('qExplain'); ex.className='explain';
+  document.getElementById('qExSrc').textContent='';
+  const fb=document.getElementById('flagBtn');
+  fb.className='flag'; fb.disabled=false;
+  fb.innerHTML='&#9873; This answer looks wrong &mdash; flag for review';
+  document.getElementById('nextBtn').className='next';
+  document.getElementById('nextBtn').textContent = (cur.pos===cur.order.length-1)?'See results →':'Next question →';
+}
+
+function choose(oi){
+  const t=TOPICS[cur.topicIdx];
+  const qi=cur.order[cur.pos];
+  const q=t.qs[qi];
+  const correct = oi===q.a;
+  cur.sessionAns[cur.pos]=correct;
+
+  // persist
+  const k=topicKey(t);
+  if(!store[k]) store[k]={answered:{}};
+  if(!store[k].answered) store[k].answered={};
+  store[k].answered[qi]=correct;
+  save();
+
+  const btns=document.querySelectorAll('#qOpts .opt');
+  btns.forEach((b,bi)=>{
+    b.disabled=true;
+    const tick=b.querySelector('.tick');
+    if(bi===q.a){b.classList.add('correct'); tick.innerHTML='&#10003;';}
+    else if(bi===oi){b.classList.add('wrong'); tick.innerHTML='&#10007;';}
+    else b.classList.add('muted');
+  });
+
+  const ex=document.getElementById('qExplain');
+  ex.className='explain show '+(correct?'ok':'no');
+  document.getElementById('qExLbl').textContent = correct?'Correct':'Not quite';
+  document.getElementById('qExText').textContent = q.e;
+  const srcEl=document.getElementById('qExSrc');
+  srcEl.textContent = q.src ? ('Checked against: '+q.src) : '';
+  srcEl.className = q.src ? 'qExSrc' : '';
+  document.getElementById('nextBtn').classList.add('show');
+
+  // show the flag option (Safety Layer 2)
+  const fb=document.getElementById('flagBtn');
+  fb.classList.add('show');
+  fb.onclick=()=>{
+    addFlag(t.subj, t.name, q.q, q.opts[oi], q.opts[q.a]);
+    fb.classList.add('flagged'); fb.disabled=true;
+    fb.innerHTML='&#9873; Flagged for review &mdash; thanks';
+  };
+}
+
+document.getElementById('nextBtn').onclick=()=>{
+  if(cur.pos < cur.order.length-1){ cur.pos++; renderQ(); window.scrollTo({top:0,behavior:'smooth'}); }
+  else showResults();
+};
+document.getElementById('backBtn').onclick=()=>{ renderHome(); show('home'); };
+
+// ---- results ----
+function showResults(){
+  const vals=Object.values(cur.sessionAns);
+  const cor=vals.filter(Boolean).length, tot=vals.length;
+  const pct=tot?Math.round(cor/tot*100):0;
+  const col = pct>=70?'var(--moss)':pct>=50?'var(--amber)':'var(--rust)';
+  document.getElementById('scoreRing').innerHTML=
+    ring(pct,150,12,col)+'<div class="big"><b>'+pct+'%</b><span>'+cor+' of '+tot+' correct</span></div>';
+  let v,s;
+  if(pct>=85){v='Excellent work.';s='That topic is looking solid — keep it warm with a quick review nearer the exam.';}
+  else if(pct>=70){v='Good going.';s='A strong pass. Look back at the few you missed and you\'ll have this nailed.';}
+  else if(pct>=50){v='Getting there.';s='The foundation is forming. Re-do the ones you missed, then come back tomorrow.';}
+  else {v='Worth another pass.';s='This is exactly the kind of topic the plan targets. Re-read the notes, then try again — it climbs fast.';}
+  document.getElementById('verdict').textContent=v;
+  document.getElementById('vsub').textContent=s;
+  show('results');
+  window.scrollTo({top:0});
+}
+document.getElementById('retryWrong').onclick=()=>startTopic(cur.topicIdx,true);
+document.getElementById('retryAll').onclick=()=>startTopic(cur.topicIdx,false);
+document.getElementById('toHome').onclick=()=>{ renderHome(); show('home'); };
+
+document.getElementById('resetBtn').onclick=()=>{
+  if(confirm('Reset all progress on this device? This cannot be undone.')){ store={}; save(); renderHome(); }
+};
+
+// ---- Flagged review screen ----
+document.getElementById('reviewLink').onclick=()=>{ renderReview(); show('review'); };
+document.getElementById('reviewBack').onclick=()=>{ renderHome(); show('home'); };
+function renderReview(){
+  const flags=loadFlags();
+  document.getElementById('reviewCount').textContent=flags.length+' to check';
+  const list=document.getElementById('flagList'); list.innerHTML='';
+  flags.forEach((f,idx)=>{
+    const c=document.createElement('div'); c.className='flagcard';
+    c.innerHTML='<p class="qf">'+f.q+'</p>'
+      +'<p class="meta">'+f.subj+' &middot; '+f.topic+' &middot; '+f.when+'</p>'
+      +'<p class="meta">App\'s answer: <b>'+f.correct+'</b>'+(f.chosen&&f.chosen!==f.correct?'  &middot;  they picked: '+f.chosen:'')+'</p>';
+    const clr=document.createElement('button'); clr.className='clr'; clr.textContent='Clear this flag';
+    clr.onclick=()=>{ const fl=loadFlags(); fl.splice(idx,1); saveFlags(fl); renderReview(); if(!fl.length){ renderHome(); show('home'); } };
+    c.appendChild(clr);
+    list.appendChild(c);
+  });
+}
+
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on')); document.getElementById(id).classList.add('on'); }
+
+(function(){
+  const probs = validateBank(typeof BANK!=='undefined'?BANK:undefined);
+  if(probs.length){
+    document.querySelector('.wrap').innerHTML =
+      '<div style="max-width:620px;margin:40px auto;padding:20px;border:2px solid #b5542a;border-radius:14px;background:#f6e7df;font-family:sans-serif">'
+      +'<h2 style="margin-top:0;color:#8a2f1a;font-family:Georgia,serif">Question bank needs fixing</h2>'
+      +'<p style="color:#5a3225">The app stopped so a broken question can\'t be shown. Fix these in <b>questions.js</b>, then reload:</p>'
+      +'<ul style="color:#7a2e1a;line-height:1.6">'+probs.slice(0,30).map(function(p){return '<li>'+p+'</li>';}).join('')+'</ul>'
+      +(probs.length>30?'<p>…and '+(probs.length-30)+' more.</p>':'')+'</div>';
+    return;
+  }
+  renderHome();
+})();
+</script>
+</body>
+</html>
